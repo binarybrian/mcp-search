@@ -14,8 +14,10 @@ llama.cpp Web UI (browser)
   -> llama-server :30084 (/cors-proxy)
     -> mcp-search :30054 (/mcp)
       -> SearXNG :30053 (/search)
-        -> Bing + Mojeek + Yandex + Wikipedia
+        -> Bing + Mojeek + Yandex + Wikipedia (direct)
+        -> DuckDuckGo + Google + Brave (via PIA VPN proxy)
       -> FlareSolverr :30098 (Cloudflare bypass for web_url_read)
+      -> Gluetun :30100 (PIA VPN HTTP proxy for blocked engines)
 ```
 
 The browser-based Web UI can't reach the MCP server directly (CORS), so
@@ -89,3 +91,28 @@ the page content.
 
 No extra configuration needed beyond setting `FLARESOLVERR_URL` in the
 docker-compose environment.
+
+## Gluetun (PIA VPN Proxy)
+
+Gluetun runs as a TrueNAS custom app (port 30100 HTTP proxy, 30099 SOCKS5)
+and routes SearXNG's traffic to Google, DuckDuckGo, and Brave through a PIA
+VPN connection (California). This bypasses IP-based CAPTCHA blocks on those
+engines. Bing, Yandex, Mojeek, and Wikipedia use direct connections (no
+proxy) to avoid unnecessary latency.
+
+SearXNG's `settings.yml` configures per-engine proxies:
+
+```yaml
+outgoing:
+  proxies:
+    "*://www.google.com/*":
+      - http://192.168.2.1:30100
+    "*://duckduckgo.com/*":
+      - http://192.168.2.1:30100
+    "*://search.brave.com/*":
+      - http://192.168.2.1:30100
+```
+
+Engines also have `retry_on_http_error: [403, 429]` to retry through the
+proxy on blocks. Suspension timers are reduced (CAPTCHA: 5min, Cloudflare:
+1hr) so engines retry sooner after a block.
