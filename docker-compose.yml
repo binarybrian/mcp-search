@@ -5,24 +5,22 @@
 #
 # Host: 192.168.2.1   Port: 30054 (MCP endpoint at /mcp)
 #
-# Provides a single `web_search` tool over MCP (Model Context Protocol)
-# that the llama.cpp Web UI can use for internet search. Proxies all
-# searches to the SearXNG instance running on port 30053.
+# Provides 4 MCP tools: searxng_web_search, searxng_search_suggestions,
+# searxng_instance_info, web_url_read. Proxies all searches to the
+# SearXNG instance running on port 30053.
 #
 # Requires the llama-server app to have the CORS proxy enabled (the
 # `--agent` flag or `--ui-mcp-proxy`), which the llama-ui app already has.
 services:
   mcp-search:
-    image: ghcr.io/binarybrian/mcp-search:latest
+    image: isokoliuk/mcp-searxng:latest
     container_name: mcp-search
     pull_policy: always
     ports:
-      - "30054:8000"
+      - "30054:3000"
     environment:
-      - TRANSPORT=streamable-http
-      - HOST=0.0.0.0
-      - PORT=8000
+      - MCP_HTTP_PORT=3000
+      - MCP_HTTP_HOST=0.0.0.0
       - SEARXNG_URL=http://192.168.2.1:30053
-      - USE_RANDOM_INSTANCE=false
-      - MCP_TOOL_MODE=condensed
+      - SEARXNG_MAX_RESULTS=10
     restart: unless-stopped

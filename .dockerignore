@@ -1,7 +1,0 @@
-.git
-.gitignore
-.dockerignore
-*.md
-Dockerfile
-docker-compose.yml
-build.sh

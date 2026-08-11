@@ -1,8 +1,11 @@
 # mcp-search
 
 SearXNG MCP search server for llama.cpp Web UI. Runs as a TrueNAS SCALE
-custom app, providing a `web_search` tool over the Model Context Protocol
-(MCP) that the llama.cpp Web UI can use for internet search.
+custom app, providing web search and URL reading tools over the Model
+Context Protocol (MCP).
+
+Uses [mcp-searxng](https://github.com/ihor-sokoliuk/mcp-searxng) by
+Ihor Sokoliuk.
 
 ## Architecture
 
@@ -16,31 +19,29 @@ llama.cpp Web UI (browser)
 
 The browser-based Web UI can't reach the MCP server directly (CORS), so
 requests are routed through llama-server's CORS proxy (`--agent` or
-`--ui-mcp-proxy` flag). The MCP server exposes a single `web_search`
-tool that proxies queries to the SearXNG instance.
+`--ui-mcp-proxy` flag).
+
+## MCP Tools
+
+| Tool | Purpose |
+|------|---------|
+| `searxng_web_search` | Web search with pagination, time range, language, categories, engines, num_results |
+| `searxng_search_suggestions` | Autocomplete suggestions for refining queries |
+| `searxng_instance_info` | Discover categories/engines from SearXNG |
+| `web_url_read` | Read URL content as markdown (HTML, JSON, PDF) |
 
 ## Environment Variables
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `TRANSPORT` | `streamable-http` | MCP transport type |
-| `HOST` | `0.0.0.0` | Bind address |
-| `PORT` | `8000` | Listen port (mapped to 30054 on TrueNAS) |
-| `SEARXNG_URL` | `http://192.168.2.1:30053` | SearXNG instance URL |
-| `USE_RANDOM_INSTANCE` | `false` | Use a random public SearXNG instance |
-| `MCP_TOOL_MODE` | `condensed` | Tool surface: single `web_search` tool |
+| `MCP_HTTP_PORT` | `3000` | Internal listen port |
+| `MCP_HTTP_HOST` | `0.0.0.0` | Bind address |
+| `SEARXNG_URL` | (required) | SearXNG instance URL |
+| `SEARXNG_MAX_RESULTS` | `20` | Max results per search (set to 10) |
+
+See [CONFIGURATION.md](https://github.com/ihor-sokoliuk/mcp-searxng/blob/main/CONFIGURATION.md) for the full list.
 
 ## Deploy on TrueNAS Scale
-
-### Step 1: Build & push the Docker image
-
-```bash
-./build.sh
-```
-
-Or let GitHub Actions handle it on push to `main`.
-
-### Step 2: Install via YAML
 
 1. Go to **Apps -> Discover** in TrueNAS.
 2. Click **Custom App** -> **Install via YAML**.
@@ -49,7 +50,7 @@ Or let GitHub Actions handle it on push to `main`.
 
 The app will be available at `http://192.168.2.1:30054/mcp`.
 
-### Step 3: Configure in llama.cpp Web UI
+## Configure in llama.cpp Web UI
 
 1. Open `http://192.168.2.1:30084/#/mcp-servers`.
 2. Add a new MCP server:
@@ -67,19 +68,11 @@ The app will be available at `http://192.168.2.1:30054/mcp`.
 ```
 
 3. The `useProxy: true` routes requests through llama-server's CORS proxy.
-4. The LLM now has a `web_search` tool available. Remove any curl-based
-   search hacks from the system prompt.
+4. The LLM now has `searxng_web_search`, `searxng_search_suggestions`,
+   `searxng_instance_info`, and `web_url_read` tools available.
 
 ## Health Check
 
 ```bash
 curl -s http://192.168.2.1:30054/health
-# {"status":"ok","server":"SearXNGMCP"}
-```
-
-## Build
-
-```bash
-./build.sh           # build + push to GHCR
-./build.sh --local   # build locally only
 ```
