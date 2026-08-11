@@ -1,0 +1,28 @@
+# TrueNAS Custom App - SearXNG MCP Search Server
+#
+# Install via: TrueNAS SCALE (Electric Eel) -> Apps -> Discover ->
+#             Custom Apps -> "Install via YAML" -> paste this content.
+#
+# Host: 192.168.2.1   Port: 30054 (MCP endpoint at /mcp)
+#
+# Provides a single `web_search` tool over MCP (Model Context Protocol)
+# that the llama.cpp Web UI can use for internet search. Proxies all
+# searches to the SearXNG instance running on port 30053.
+#
+# Requires the llama-server app to have the CORS proxy enabled (the
+# `--agent` flag or `--ui-mcp-proxy`), which the llama-ui app already has.
+services:
+  mcp-search:
+    image: ghcr.io/binarybrian/mcp-search:latest
+    container_name: mcp-search
+    pull_policy: always
+    ports:
+      - "30054:8000"
+    environment:
+      - TRANSPORT=streamable-http
+      - HOST=0.0.0.0
+      - PORT=8000
+      - SEARXNG_URL=http://192.168.2.1:30053
+      - USE_RANDOM_INSTANCE=false
+      - MCP_TOOL_MODE=condensed
+    restart: unless-stopped
