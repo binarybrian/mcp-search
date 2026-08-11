@@ -9,6 +9,9 @@
 # searxng_instance_info, web_url_read. Proxies all searches to the
 # SearXNG instance running on port 30053.
 #
+# FlareSolverr (port 30098) is used by web_url_read to bypass Cloudflare
+# challenges on protected pages. It runs as a separate TrueNAS app.
+#
 # Requires the llama-server app to have the CORS proxy enabled (the
 # `--agent` flag or `--ui-mcp-proxy`), which the llama-ui app already has.
 services:
@@ -23,4 +26,5 @@ services:
       - MCP_HTTP_HOST=0.0.0.0
       - SEARXNG_URL=http://192.168.2.1:30053
       - SEARXNG_MAX_RESULTS=10
+      - FLARESOLVERR_URL=http://192.168.2.1:30098
     restart: unless-stopped

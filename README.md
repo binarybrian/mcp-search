@@ -14,7 +14,8 @@ llama.cpp Web UI (browser)
   -> llama-server :30084 (/cors-proxy)
     -> mcp-search :30054 (/mcp)
       -> SearXNG :30053 (/search)
-        -> Bing + Mojeek + Wikipedia
+        -> Bing + Mojeek + Yandex + Wikipedia
+      -> FlareSolverr :30098 (Cloudflare bypass for web_url_read)
 ```
 
 The browser-based Web UI can't reach the MCP server directly (CORS), so
@@ -38,6 +39,7 @@ requests are routed through llama-server's CORS proxy (`--agent` or
 | `MCP_HTTP_HOST` | `0.0.0.0` | Bind address |
 | `SEARXNG_URL` | (required) | SearXNG instance URL |
 | `SEARXNG_MAX_RESULTS` | `20` | Max results per search (set to 10) |
+| `FLARESOLVERR_URL` | (unset) | FlareSolverr URL for Cloudflare bypass (set to http://192.168.2.1:30098) |
 
 See [CONFIGURATION.md](https://github.com/ihor-sokoliuk/mcp-searxng/blob/main/CONFIGURATION.md) for the full list.
 
@@ -76,3 +78,14 @@ The app will be available at `http://192.168.2.1:30054/mcp`.
 ```bash
 curl -s http://192.168.2.1:30054/health
 ```
+
+## FlareSolverr
+
+FlareSolverr runs as a separate TrueNAS app (port 30098) and is used by
+`web_url_read` to bypass Cloudflare challenges on protected pages. When
+mcp-searxng encounters a Cloudflare challenge, it asks FlareSolverr to
+solve it in a headless browser, then uses the resulting cookies to fetch
+the page content.
+
+No extra configuration needed beyond setting `FLARESOLVERR_URL` in the
+docker-compose environment.
